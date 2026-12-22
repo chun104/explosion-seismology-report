@@ -1,0 +1,864 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>爆炸地震學：從震波軌跡還原無目擊者的事件 | 演講手寫風水彩紀錄</title>
+  <!-- Google Fonts: 手寫繁中、襯線與等寬數據字體 -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=IBM+Plex+Mono:wght@400;500;600&family=LXGW+WenKai+TC:wght@400;700&family=Noto+Serif+TC:wght@500;700&display=swap" rel="stylesheet" />
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --paper-bg: #FAF6EF;
+      --paper-card: #FFFCF7;
+      --paper-warm: #F4EFE6;
+      --ink: #2C2A29;
+      --ink-soft: #5D5650;
+      --ink-faint: #8C8278;
+      --wc-indigo: #B8CBE0;
+      --wc-indigo-deep: #4A6C94;
+      --wc-sage: #C5D5C6;
+      --wc-sage-deep: #537256;
+      --wc-ochre: #E5C8B0;
+      --wc-ochre-deep: #A66A43;
+      --wc-lavender: #D4C8D8;
+      --wc-lavender-deep: #705A78;
+      --highlight-yellow: rgba(246, 224, 134, 0.55);
+      --highlight-sage: rgba(197, 213, 198, 0.65);
+      --highlight-indigo: rgba(184, 203, 224, 0.6);
+      --highlight-ochre: rgba(229, 200, 176, 0.65);
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background-color: var(--paper-bg);
+      color: var(--ink);
+      font-family: 'LXGW WenKai TC', 'Noto Serif TC', serif;
+      overflow-x: hidden;
+      position: relative;
+      line-height: 1.8;
+    }
+
+    /* 水彩紙顆粒與暈染背景 */
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      z-index: -2;
+      pointer-events: none;
+      background-image:
+        radial-gradient(ellipse 55% 45% at 10% 8%, rgba(184, 203, 224, 0.36), transparent 65%),
+        radial-gradient(ellipse 48% 40% at 88% 12%, rgba(229, 200, 176, 0.34), transparent 62%),
+        radial-gradient(ellipse 50% 45% at 15% 48%, rgba(197, 213, 198, 0.30), transparent 65%),
+        radial-gradient(ellipse 52% 42% at 85% 60%, rgba(212, 200, 216, 0.30), transparent 62%),
+        radial-gradient(ellipse 45% 40% at 50% 90%, rgba(184, 203, 224, 0.25), transparent 65%);
+    }
+
+    body::after {
+      content: "";
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      opacity: 0.28;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)' opacity='0.35'/%3E%3C/svg%3E");
+    }
+
+    .font-serif-title { font-family: 'Noto Serif TC', 'Cormorant Garamond', serif; }
+    .font-hand-en { font-family: 'Caveat', cursive; }
+    .font-mono-num { font-family: 'IBM Plex Mono', monospace; font-variant-numeric: tabular-nums; }
+
+    /* 手繪不規則卡片框線 */
+    .sketch-card {
+      background: var(--paper-card);
+      border: 1.5px solid rgba(44, 42, 41, 0.16);
+      border-radius: 255px 15px 225px 15px / 15px 225px 15px 255px;
+      box-shadow: 0 8px 24px -10px rgba(72, 60, 48, 0.14), 0 2px 6px rgba(72, 60, 48, 0.05);
+      transition: transform 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .sketch-card-soft {
+      background: rgba(255, 252, 247, 0.88);
+      border: 1.25px dashed rgba(44, 42, 41, 0.22);
+      border-radius: 18px 22px 16px 24px / 22px 16px 24px 18px;
+      box-shadow: 0 6px 18px -8px rgba(72, 60, 48, 0.10);
+    }
+
+    /* 紙膠帶裝飾 */
+    .washi-tape {
+      position: absolute;
+      width: 96px;
+      height: 26px;
+      top: -13px;
+      left: 50%;
+      transform: translateX(-50%) rotate(-2deg);
+      background: rgba(184, 203, 224, 0.65);
+      border-left: 1px dashed rgba(255,255,255,0.65);
+      border-right: 1px dashed rgba(255,255,255,0.65);
+      box-shadow: 0 2px 5px rgba(44, 42, 41, 0.08);
+      backdrop-filter: blur(1px);
+      z-index: 2;
+    }
+    .washi-sage { background: rgba(197, 213, 198, 0.72); transform: translateX(-50%) rotate(1.8deg); }
+    .washi-ochre { background: rgba(229, 200, 176, 0.74); transform: translateX(-50%) rotate(-1.5deg); }
+    .washi-lavender { background: rgba(212, 200, 216, 0.72); transform: translateX(-50%) rotate(2.2deg); }
+
+    /* 手寫螢光筆效果 */
+    .hl-yellow { background: linear-gradient(transparent 55%, var(--highlight-yellow) 55%); padding: 0 4px; }
+    .hl-sage { background: linear-gradient(transparent 55%, var(--highlight-sage) 55%); padding: 0 4px; }
+    .hl-indigo { background: linear-gradient(transparent 55%, var(--highlight-indigo) 55%); padding: 0 4px; }
+    .hl-ochre { background: linear-gradient(transparent 55%, var(--highlight-ochre) 55%); padding: 0 4px; }
+
+    /* 便條紙 */
+    .sticky-note {
+      background: linear-gradient(155deg, #FFF9DB 0%, #F9EDB8 100%);
+      border: 1px solid rgba(166, 130, 50, 0.25);
+      border-radius: 4px 18px 8px 14px / 14px 4px 18px 8px;
+      box-shadow: 4px 8px 18px rgba(80, 62, 32, 0.14);
+      transform: rotate(1.8deg);
+      transition: transform 0.25s ease;
+    }
+    .sticky-note:hover { transform: rotate(0deg) scale(1.02); }
+
+    /* 黏性目錄導覽列 */
+    .field-nav {
+      background: rgba(250, 246, 239, 0.88);
+      backdrop-filter: blur(8px);
+      border-bottom: 1.5px dashed rgba(44, 42, 41, 0.18);
+    }
+
+    /* 按鈕樣式 */
+    .wc-btn {
+      border-radius: 255px 15px 225px 15px / 15px 225px 15px 255px;
+      border: 1.5px solid rgba(44, 42, 41, 0.24);
+      transition: all 0.2s ease;
+    }
+    .wc-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 5px 12px -4px rgba(44, 42, 41, 0.18);
+    }
+
+    /* Tab 按鈕啟用態 */
+    .tab-btn.active {
+      background-color: var(--wc-indigo-deep);
+      color: #FFFCF7;
+      border-color: var(--wc-indigo-deep);
+    }
+
+    /* 測驗選項 */
+    .quiz-opt {
+      transition: all 0.2s ease;
+      cursor: pointer;
+    }
+    .quiz-opt:hover:not(.disabled) {
+      background: rgba(184, 203, 224, 0.28);
+      border-color: var(--wc-indigo-deep);
+    }
+    .quiz-opt.correct {
+      background: rgba(197, 213, 198, 0.65) !important;
+      border-color: var(--wc-sage-deep) !important;
+      color: #1f3d23;
+      font-weight: 700;
+    }
+    .quiz-opt.wrong {
+      background: rgba(229, 200, 176, 0.65) !important;
+      border-color: var(--wc-ochre-deep) !important;
+      color: #6b3416;
+    }
+
+    /* 滑桿樣式 */
+    input[type="range"] {
+      accent-color: var(--wc-indigo-deep);
+    }
+
+    /* 進場淡入 */
+    .reveal {
+      opacity: 0;
+      transform: translateY(18px);
+      transition: opacity 0.65s ease, transform 0.65s ease;
+    }
+    .reveal.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* 信紙格線 */
+    .lined-paper {
+      background-image: linear-gradient(transparent 31px, rgba(184, 203, 224, 0.28) 32px);
+      background-size: 100% 32px;
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-amber-200/70">
+
+  <!-- 黏性導覽列 -->
+  <header class="field-nav sticky top-0 z-40">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+      <a href="#top" class="flex items-center gap-2.5">
+        <span class="w-8 h-8 rounded-full flex items-center justify-center bg-[#4A6C94] text-white font-mono-num text-xs font-semibold shadow-sm">SE</span>
+        <div class="leading-tight">
+          <div class="font-serif-title font-bold text-sm sm:text-base tracking-wide">爆炸地震學・演講紀錄</div>
+          <div class="font-mono-num text-[11px] text-[#5D5650]">2026-11-18 · 梁文宗 博士</div>
+        </div>
+      </a>
+
+      <nav class="hidden md:flex items-center gap-1 lg:gap-2 text-sm">
+        <a href="#summary" class="px-3 py-1.5 rounded-full hover:bg-[#B8CBE0]/35 transition">摘要</a>
+        <a href="#notes" class="px-3 py-1.5 rounded-full hover:bg-[#C5D5C6]/45 transition">演講紀錄</a>
+        <a href="#calculator" class="px-3 py-1.5 rounded-full hover:bg-[#E5C8B0]/45 transition">參數試算</a>
+        <a href="#quiz" class="px-3 py-1.5 rounded-full hover:bg-[#D4C8D8]/45 transition">自我檢測</a>
+        <a href="#reflection" class="px-3 py-1.5 rounded-full hover:bg-[#B8CBE0]/35 transition">撰寫心得</a>
+        <a href="#refs" class="px-3 py-1.5 rounded-full hover:bg-[#C5D5C6]/35 transition">文獻出處</a>
+      </nav>
+
+      <a href="#reflection" class="wc-btn bg-[#537256] text-[#FFFCF7] px-3.5 py-1.5 text-xs sm:text-sm font-medium shadow-sm hover:bg-[#425c45]">
+        看觀後感 ↓
+      </a>
+    </div>
+  </header>
+
+  <main id="top" class="max-w-6xl mx-auto px-4 sm:px-6 pb-24">
+
+    <!-- ==================== HERO SECTION ==================== -->
+    <section id="summary" class="pt-12 pb-16 sm:pt-16 sm:pb-20 relative">
+      <div class="grid lg:grid-cols-12 gap-10 items-center">
+        <div class="lg:col-span-8 space-y-5">
+          <div class="inline-flex flex-wrap items-center gap-2 text-xs font-mono-num tracking-wider text-[#4A6C94] bg-[#B8CBE0]/35 px-3.5 py-1.5 rounded-full border border-[#4A6C94]/25">
+            <span>地球物理通論｜專題演講紀錄</span>
+            <span class="opacity-50">|</span>
+            <span>2026-11-18</span>
+            <span class="opacity-50">|</span>
+            <span>臺北市立大學</span>
+          </div>
+
+          <h1 class="font-serif-title font-bold text-3xl sm:text-5xl lg:text-[3.1rem] leading-[1.24] text-[#2C2A29]">
+            爆炸地震學：<br />
+            <span class="text-[#4A6C94]">從震波軌跡還原<span class="hl-yellow text-[#2C2A29]">無目擊者</span>的事件</span>
+          </h1>
+
+          <p class="text-base sm:text-lg text-[#5D5650] font-medium">
+            近地表爆震之峰值地動速度（<span class="hl-sage font-mono-num text-[#2C2A29]">PGV</span>）衰減模型探討
+          </p>
+
+          <div class="flex flex-wrap gap-x-6 gap-y-2 text-sm text-[#5D5650] pt-1">
+            <span><strong class="text-[#2C2A29]">主講人：</strong>梁文宗 博士（中央研究院地球科學研究所）</span>
+            <span><strong class="text-[#2C2A29]">整理人：</strong>劉得群（地球環境暨生物資源學系）</span>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-3 pt-3">
+            <a href="#notes" class="wc-btn bg-[#4A6C94] text-[#FFFCF7] px-5 py-2.5 text-sm sm:text-base font-medium shadow-sm hover:bg-[#3a5778]">
+              閱讀完整演講紀錄 ↓
+            </a>
+            <a href="#calculator" class="wc-btn bg-[#FFFCF7] text-[#2C2A29] px-5 py-2.5 text-sm sm:text-base font-medium hover:bg-[#F4EFE6]">
+              PGV 衰減參數試算
+            </a>
+          </div>
+        </div>
+
+        <!-- 右側便條紙 -->
+        <div class="lg:col-span-4 flex justify-center lg:justify-end">
+          <div class="sticky-note p-6 max-w-xs w-full relative">
+            <div class="washi-tape washi-ochre !w-20 !h-5 !-top-2.5"></div>
+            <div class="flex items-center justify-between mb-2">
+              <span class="font-hand-en text-2xl font-bold text-[#A66A43]">Key Takeaway</span>
+              <span class="text-xs font-mono-num text-[#8C8278]">#手記</span>
+            </div>
+            <p class="text-sm text-[#2C2A29] leading-relaxed">
+              若把地震學視為解讀地殼語言的學問，<strong>爆炸地震學</strong>便如同現場鑑識：即便沒有旁觀者，也能靠波形反推事發經過。
+            </p>
+            <div class="mt-4 pt-3 border-t border-dashed border-[#A66A43]/30 text-xs font-mono-num text-[#5D5650] flex justify-between">
+              <span>2017 北韓試爆 ISO</span>
+              <strong class="text-[#A66A43]">~42%</strong>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 四大關鍵數字徽章 -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5 mt-12">
+        <div class="sketch-card p-5 relative text-center">
+          <div class="washi-tape !w-16 !h-4 !-top-2"></div>
+          <div class="font-mono-num text-2xl sm:text-3xl font-semibold text-[#4A6C94]">6 次</div>
+          <div class="text-xs sm:text-sm text-[#5D5650] mt-1">北韓核試 (2006–2017)<br />mb 4.3 – mb 6.3</div>
+        </div>
+        <div class="sketch-card p-5 relative text-center">
+          <div class="washi-tape washi-sage !w-16 !h-4 !-top-2"></div>
+          <div class="font-mono-num text-2xl sm:text-3xl font-semibold text-[#537256]">10 次</div>
+          <div class="text-xs sm:text-sm text-[#5D5650] mt-1">TAIGER 炸測施放<br />約 500–3,000 kg</div>
+        </div>
+        <div class="sketch-card p-5 relative text-center">
+          <div class="washi-tape washi-lavender !w-16 !h-4 !-top-2"></div>
+          <div class="font-mono-num text-2xl sm:text-3xl font-semibold text-[#705A78]">42%</div>
+          <div class="text-xs sm:text-sm text-[#5D5650] mt-1">2017 北韓試爆等向占比<br />總矩量對應 Mw 5.2</div>
+        </div>
+        <div class="sketch-card p-5 relative text-center">
+          <div class="washi-tape washi-ochre !w-16 !h-4 !-top-2"></div>
+          <div class="font-mono-num text-2xl sm:text-3xl font-semibold text-[#A66A43]">ML 2.38</div>
+          <div class="text-xs sm:text-sm text-[#5D5650] mt-1">高雄氣爆反推規模<br />由 PGV 衰減式估算</div>
+        </div>
+      </div>
+
+      <!-- 快速掌握重點四小卡 -->
+      <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-8">
+        <div class="sketch-card-soft p-4">
+          <div class="font-serif-title font-bold text-[#4A6C94] mb-1">鑑識地震學 Forensic</div>
+          <p class="text-xs text-[#5D5650]">拆解震波紀錄，還原恐攻、管線氣爆、核爆或礦災等事件，釐清時間、地點、能量級別與成因。</p>
+        </div>
+        <div class="sketch-card-soft p-4">
+          <div class="font-serif-title font-bold text-[#705A78] mb-1">核爆監測 Monitoring</div>
+          <p class="text-xs text-[#5D5650]">透過 mb–Ms 分布、Pg/Lg 頻譜比、深度與震源反演辨識人工爆破；2017 年北韓試爆等向分量約占 42%。</p>
+        </div>
+        <div class="sketch-card-soft p-4">
+          <div class="font-serif-title font-bold text-[#537256] mb-1">TAIGER 震測實驗</div>
+          <p class="text-xs text-[#5D5650]">2006–2009 年臺美合作計畫，結合 10 次陸上炸藥施放與海域震測，以臺灣造山帶作為天然實驗室。</p>
+        </div>
+        <div class="sketch-card-soft p-4">
+          <div class="font-serif-title font-bold text-[#A66A43] mb-1">PGV 衰減模型</div>
+          <p class="text-xs text-[#5D5650]">依據岩盤測站建立近地表爆震衰減式，並據此推估 2014 年高雄氣爆約相當於 ML 2.38。</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 演講重點紀錄 (6個脈絡) ==================== -->
+    <section id="notes" class="py-12 sm:py-16 scroll-mt-16 reveal">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
+        <div>
+          <span class="font-mono-num text-xs tracking-widest text-[#537256] uppercase font-semibold">01 · Lecture Notes</span>
+          <h2 class="font-serif-title font-bold text-2xl sm:text-4xl mt-1">演講重點紀錄</h2>
+        </div>
+        <span class="text-xs text-[#8C8278] bg-[#C5D5C6]/35 px-3 py-1 rounded-full self-start sm:self-auto">
+          依梁文宗博士簡報的六個脈絡重新梳理
+        </span>
+      </div>
+
+      <!-- 脈絡 1 -->
+      <article class="sketch-card p-6 sm:p-8 mb-8 relative">
+        <div class="washi-tape"></div>
+        <h3 class="font-serif-title font-bold text-xl sm:text-2xl text-[#4A6C94] mb-3">1. 何謂爆炸地震學與鑑識地震學？</h3>
+        <p class="text-sm sm:text-base text-[#5D5650] mb-4">
+          核心概念在於：缺少目擊證詞時，藉震波訊號反推異常地動背後的事件鏈。地動來源不限於天然錯動；依 <span class="font-mono-num">UCRL-TR-52000-09-3</span> 示意架構，火山噴發、空中爆震、人為襲擊或意外、採礦爆破、斷層滑移、機具運轉、坑道崩塌／岩爆與核試皆會激發波動。部分能量走地下傳播，部分經大氣聲波或次聲波擴散，因此實務上常搭配水聽器、聲學陣列與衛星觀測。
+        </p>
+        <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs sm:text-sm">
+          <div class="bg-[#B8CBE0]/22 p-3.5 rounded-xl border border-[#4A6C94]/20">
+            <strong class="text-[#2C2A29] block mb-1">1998 肯亞美使館遇襲</strong>
+            藉震波協助定位與研判事件屬性。
+          </div>
+          <div class="bg-[#C5D5C6]/28 p-3.5 rounded-xl border border-[#537256]/20">
+            <strong class="text-[#2C2A29] block mb-1">2000 庫爾斯克號潛艦</strong>
+            水下爆震訊號有助推敲地點與強度。
+          </div>
+          <div class="bg-[#E5C8B0]/28 p-3.5 rounded-xl border border-[#A66A43]/20">
+            <strong class="text-[#2C2A29] block mb-1">2000 新墨西哥氣爆</strong>
+            沿線紀錄協助掌握位置與擴散方向。
+          </div>
+          <div class="bg-[#D4C8D8]/28 p-3.5 rounded-xl border border-[#705A78]/20">
+            <strong class="text-[#2C2A29] block mb-1">2017 浦項 M5.4 地震</strong>
+            以波形證據檢視工程與地震的關聯。
+          </div>
+        </div>
+      </article>
+
+      <!-- 脈絡 2 -->
+      <article class="sketch-card p-6 sm:p-8 mb-8 relative">
+        <div class="washi-tape washi-lavender"></div>
+        <h3 class="font-serif-title font-bold text-xl sm:text-2xl text-[#705A78] mb-3">2. 2006–2017 北韓核試監測</h3>
+        <p class="text-sm sm:text-base text-[#5D5650] mb-5">
+          CTBTO 負責全球核試偵測。簡報引用的歷史統計（NTI / CNS，2017 更新）顯示各國累計次數差異懸殊：美國 1,054、蘇聯 715、法國 210、中國與英國各 45、北韓／巴基斯坦／印度各 6；當時以北韓仍在進行試爆最受矚目。豐溪里試場的訊號在牡丹江（<span class="font-mono-num">IC.MDJ</span>，距約 370 km）相當清晰，並可搭配 KSRS、F-net、GSN、CDSN、BAT3 等資料辨識 Pn、Pg、Lg 與雷利波。
+        </p>
+
+        <div class="grid lg:grid-cols-12 gap-6 items-start mb-6">
+          <!-- 北韓 6 次核試圖表 -->
+          <div class="lg:col-span-7 bg-[#F4EFE6] p-4 rounded-xl border border-dashed border-[#705A78]/35">
+            <div class="text-xs font-mono-num text-[#705A78] font-semibold mb-2">2006–2017 北韓六次核試體波規模 (mb)</div>
+            <div class="h-[230px] relative">
+              <canvas id="nkChart"></canvas>
+            </div>
+          </div>
+
+          <!-- 2017 反演摘要 -->
+          <div class="lg:col-span-5 sketch-card-soft p-5 bg-[#FFF9DB]/60 border-[#A66A43]/35">
+            <div class="font-mono-num text-xs text-[#A66A43] font-semibold mb-1">2017/09/03 反演摘要</div>
+            <p class="text-xs text-[#5D5650] mb-3">採用 Nayak &amp; Dreger（2015）架構，結合 BJT、HIA、MDJ、INCN 等長週期（0.02–0.05 Hz）波形與 34 筆遠震 P 波極性：</p>
+            <div class="h-[145px] relative mb-3">
+              <canvas id="isoChart"></canvas>
+            </div>
+            <div class="text-xs font-mono-num text-[#2C2A29] space-y-1">
+              <div>• mb 6.3｜Mw 5.2（總矩量 7.94×10²³ dyne·cm）</div>
+              <div>• ISO 42%（Mw 4.95，3.36×10²³ dyne·cm）</div>
+              <div>• 變異數縮減約 70.3%｜向爆炸端偏移</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 5 個切入點 & 20 秒雷利波 -->
+        <div class="grid md:grid-cols-2 gap-4 text-sm">
+          <div class="bg-[#FFFCF7] p-4 rounded-xl border border-[#2C2A29]/12">
+            <h4 class="font-serif-title font-bold mb-2 text-[#2C2A29]">區分核試與天然地震的五個切入點</h4>
+            <ul class="space-y-1.5 text-xs sm:text-sm text-[#5D5650] list-disc list-inside">
+              <li><strong>mb 與 Ms 偏離：</strong>核爆 Ms 往往低於篩選線（Ms = 1.25 mb − 2.2）。</li>
+              <li><strong>Pg/Lg 頻譜比：</strong>數 Hz 附近爆炸的 Pg/Lg 多高於天然地震。</li>
+              <li><strong>深度條件：</strong>核試多極淺（2017 反演假設約 1 km）。</li>
+              <li><strong>震源分解：</strong>爆炸呈現顯著等向（ISO）成分，而非單純雙力偶（DC）。</li>
+              <li><strong>輔助線索：</strong>波形輪廓、頻帶分布、體波／表面波能量比及鄰近對照。</li>
+            </ul>
+          </div>
+          <div class="bg-[#FFFCF7] p-4 rounded-xl border border-[#2C2A29]/12">
+            <h4 class="font-serif-title font-bold mb-2 text-[#2C2A29]">區域波相、頻譜比與 20 秒雷利波</h4>
+            <p class="text-xs sm:text-sm text-[#5D5650] mb-2">
+              <strong>實務流程：</strong>三分量寬頻資料 → 帶通濾波（約 0.25–5 Hz） → 劃定 Pg 與 Lg 時窗 → 50% 重疊分段平均頻譜 → 比較 log₁₀(Pg/Lg)。隨距離拉長（SEO2、YSS、ENH、KMI），高頻衰減、噪訊占比升高，須先檢核 SNR。
+            </p>
+            <p class="text-xs sm:text-sm text-[#5D5650]">
+              <strong>20 秒雷利波空間起伏：</strong>f = 0.05 Hz（T = 20 s），群速度約 3.35 km/s。在 900–1,100 km 出現較強振幅，主因是日本海下方速度構造不均質造成的<strong>聚焦與散焦效應</strong>（Furumura et al., 2014；Witek et al., 2014）。
+            </p>
+          </div>
+        </div>
+      </article>
+
+      <!-- 脈絡 3 -->
+      <article class="sketch-card p-6 sm:p-8 mb-8 relative">
+        <div class="washi-tape washi-sage"></div>
+        <h3 class="font-serif-title font-bold text-xl sm:text-2xl text-[#537256] mb-3">3. TAIGER 炸測實驗（2006–2009）</h3>
+        <p class="text-sm sm:text-base text-[#5D5650] mb-4">
+          計畫結合 MCS 氣槍船測（RV Marcus Langseth）與 2008 年陸上炸藥施放（2009 年海陸聯測），採鑽井埋藥、角礫石回填及 Texan（Reftek RT125）密集觀測。裝藥量與 ML 並非線性對應，反映每次爆破的轉換效率受裝藥當量、埋設深度、圍岩介質與耦合狀態影響（Bath, 1979）。
+        </p>
+
+        <div class="bg-[#F4EFE6] p-4 rounded-xl border border-dashed border-[#537256]/35 mb-4">
+          <div class="text-xs font-mono-num text-[#537256] font-semibold mb-2">南部線與北部線 10 次炸藥施放（裝藥量 kg vs 規模 ML）</div>
+          <div class="h-[250px] relative">
+            <canvas id="taigerChart"></canvas>
+          </div>
+        </div>
+
+        <div class="bg-[#C5D5C6]/25 p-3.5 rounded-xl text-xs sm:text-sm text-[#2C2A29] font-mono-num">
+          <strong>前處理管線：</strong>Z(ω) = S(ω)E(ω)a(ω)I(ω) = u(ω)I(ω) 扣除儀器響應轉為速度 (m/s) → 時頻檢視 → 高通 (2 Hz) 算 SNR 篩站 → 中心頻率高斯濾波 → 由封包峰值得 PGV。
+        </div>
+      </article>
+
+      <!-- 脈絡 4, 5, 6 -->
+      <div class="grid md:grid-cols-2 gap-6">
+        <article class="sketch-card-soft p-6">
+          <h3 class="font-serif-title font-bold text-xl text-[#A66A43] mb-2">4. 建立近地表爆震 PGV 衰減式</h3>
+          <p class="text-xs sm:text-sm text-[#5D5650] mb-3">
+            由天然地震經驗式出發，將 TAIGER 5 Hz 濾波後的南北線 PGVh 對距離作圖，反演得到：
+          </p>
+          <div class="bg-[#FFFCF7] p-3 rounded-lg border border-[#A66A43]/30 text-center font-mono-num text-sm mb-3">
+            log(PGV<sub>h</sub>) = a·log(X) + b·X + c·M<sub>L</sub> + d
+          </div>
+          <p class="text-xs sm:text-sm text-[#5D5650]">
+            其中 <strong>a = −1.41</strong>、<strong>c = 1.16</strong>、<strong>d = −6.63</strong>（簡報未給出 b 值）。預測與觀測大致貼近 1:1 線；惟模型主要來自岩盤站，西部平原衰減行為不同，仍需另行建構。
+          </p>
+        </article>
+
+        <article class="sketch-card-soft p-6">
+          <h3 class="font-serif-title font-bold text-xl text-[#4A6C94] mb-2">5. 應用實例：2014 高雄氣爆 &amp; 6. 總結</h3>
+          <p class="text-xs sm:text-sm text-[#5D5650] mb-3">
+            2014 年 7 月 31 日深夜氣爆後，將測站紀錄依距排列並比對 5 Hz 衰減參考線（ML 2、3）與 N3P 資料，黃色觀測點落於兩者之間，反推區域規模約 <span class="hl-yellow font-mono-num font-bold text-[#2C2A29]">ML 2.38</span>。
+          </p>
+          <ul class="text-xs text-[#5D5650] space-y-1 list-disc list-inside">
+            <li>雷利波空間差異與日本海下方不均質構造有關。</li>
+            <li>西部平原與岩盤站 PGV 衰減型態存在明顯落差。</li>
+            <li>平原區近地表爆震衰減式仍待後續研究。</li>
+          </ul>
+        </article>
+      </div>
+    </section>
+
+    <!-- ==================== 互動式 PGV 參數試算 ==================== -->
+    <section id="calculator" class="py-12 sm:py-16 scroll-mt-16 reveal">
+      <div class="mb-6">
+        <span class="font-mono-num text-xs tracking-widest text-[#A66A43] uppercase font-semibold">02 · Interactive Calculator</span>
+        <h2 class="font-serif-title font-bold text-2xl sm:text-4xl mt-1">PGV 衰減模型互動試算</h2>
+        <p class="text-sm text-[#5D5650] mt-2">
+          示範公式：<span class="font-mono-num">log₁₀(PGV<sub>h</sub>) = −1.41·log₁₀(X) + 1.16·M<sub>L</sub> − 6.63</span>（未納入簡報缺漏的 bX 項，僅供課堂推算）
+        </p>
+      </div>
+
+      <div class="sketch-card p-6 sm:p-8 relative">
+        <div class="washi-tape washi-ochre"></div>
+        <div class="grid lg:grid-cols-12 gap-8 items-center">
+          <div class="lg:col-span-5 space-y-6">
+            <div>
+              <div class="flex justify-between text-sm font-mono-num mb-2">
+                <label for="slider-x">距離 X (km)</label>
+                <strong id="val-x" class="text-[#4A6C94]">10 km</strong>
+              </div>
+              <input id="slider-x" type="range" min="1" max="150" step="1" value="10" class="w-full" oninput="updatePGV()" />
+              <div class="flex justify-between text-[11px] text-[#8C8278] font-mono-num mt-1">
+                <span>1 km</span><span>5 km (高雄)</span><span>100 km (N3P)</span><span>150 km</span>
+              </div>
+            </div>
+
+            <div>
+              <div class="flex justify-between text-sm font-mono-num mb-2">
+                <label for="slider-ml">規模 M<sub>L</sub></label>
+                <strong id="val-ml" class="text-[#A66A43]">2.00</strong>
+              </div>
+              <input id="slider-ml" type="range" min="1.0" max="4.0" step="0.01" value="2.00" class="w-full" oninput="updatePGV()" />
+              <div class="flex justify-between text-[11px] text-[#8C8278] font-mono-num mt-1">
+                <span>1.0</span><span>2.38 (高雄)</span><span>2.67 (N3P)</span><span>4.0</span>
+              </div>
+            </div>
+
+            <!-- 快速預設按鈕 -->
+            <div class="flex flex-wrap gap-2">
+              <button onclick="setPreset(10, 2.00)" class="wc-btn bg-[#F4EFE6] px-3 py-1 text-xs hover:bg-[#B8CBE0]/40">範例 (10 km, ML 2.00)</button>
+              <button onclick="setPreset(5, 2.38)" class="wc-btn bg-[#FFF9DB] px-3 py-1 text-xs hover:bg-[#F6E086]/60">高雄氣爆 (5 km, ML 2.38)</button>
+              <button onclick="setPreset(100, 2.67)" class="wc-btn bg-[#C5D5C6]/45 px-3 py-1 text-xs hover:bg-[#C5D5C6]/80">N3P (100 km, ML 2.67)</button>
+            </div>
+
+            <!-- 計算結果卡 -->
+            <div class="bg-[#F4EFE6] border border-dashed border-[#A66A43]/40 rounded-xl p-4">
+              <div class="text-xs text-[#8C8278]">估算峰值地動速度 PGV<sub>h</sub></div>
+              <div id="pgv-result" class="font-mono-num text-2xl sm:text-3xl font-bold text-[#2C2A29] mt-1">1.91 × 10⁻⁶ m/s</div>
+              <div id="log-result" class="font-mono-num text-xs text-[#A66A43] mt-1">log₁₀(PGV<sub>h</sub>) ≈ −5.72</div>
+            </div>
+          </div>
+
+          <div class="lg:col-span-7">
+            <div class="h-[300px] sm:h-[340px] relative">
+              <canvas id="pgvChart"></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 自我檢測 (6題) ==================== -->
+    <section id="quiz" class="py-12 sm:py-16 scroll-mt-16 reveal">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6">
+        <div>
+          <span class="font-mono-num text-xs tracking-widest text-[#705A78] uppercase font-semibold">03 · Self-Check Quiz</span>
+          <h2 class="font-serif-title font-bold text-2xl sm:text-4xl mt-1">自我檢測（6 題）</h2>
+        </div>
+        <div class="flex items-center gap-3">
+          <span id="quiz-score" class="font-mono-num text-sm bg-[#D4C8D8]/45 text-[#705A78] px-3.5 py-1 rounded-full font-semibold">得分：0 / 6</span>
+          <button onclick="resetQuiz()" class="wc-btn bg-[#FFFCF7] px-3 py-1 text-xs hover:bg-[#F4EFE6]">重做測驗</button>
+        </div>
+      </div>
+
+      <div id="quiz-container" class="grid md:grid-cols-2 gap-5">
+        <!-- JS 動態生成 6 題 -->
+      </div>
+    </section>
+
+    <!-- ==================== 演講心得 (重點強調) ==================== -->
+    <section id="reflection" class="py-12 sm:py-16 scroll-mt-16 reveal">
+      <div class="mb-6">
+        <span class="font-mono-num text-xs tracking-widest text-[#4A6C94] uppercase font-semibold">04 · Reflection</span>
+        <h2 class="font-serif-title font-bold text-2xl sm:text-4xl mt-1">演講心得</h2>
+      </div>
+
+      <div class="sketch-card lined-paper p-7 sm:p-11 relative">
+        <div class="washi-tape washi-indigo"></div>
+        <div class="font-hand-en text-2xl text-[#4A6C94] mb-4">My Reflection · 2026.11.18</div>
+        <p class="text-base sm:text-lg text-[#2C2A29] leading-[2.05]">
+          聽完梁文宗博士 11 月 18 日的分享，我對地震學能回答的問題有了新的想像。開場那句<span class="hl-yellow font-semibold">「無目擊者也能靠波形拼出事件原貌」</span>，把原本偏重斷層與板塊的印象，拉進了更具推理感的現場還原——從 1998 年肯亞使館案、庫爾斯克號事件、管線氣爆到浦項地震，波形都是可被反覆檢驗的客觀紀錄。
+        </p>
+        <p class="text-base sm:text-lg text-[#2C2A29] leading-[2.05] mt-5">
+          北韓六次核試的段落讓我把新聞標題轉成可檢驗的指標，尤其是 2017 年事件反演出的約 <span class="hl-indigo font-mono-num font-semibold">42% 等向分量</span>，以及 Pg/Lg 視窗重疊平均與噪訊隨距離變化的實務；雷利波在 900–1,100 km 的起伏也提醒我，地下介質並非單純均勻層狀。
+        </p>
+        <p class="text-base sm:text-lg text-[#2C2A29] leading-[2.05] mt-5">
+          下半場的 TAIGER 炸測從野外埋藥、去儀器響應到 SNR 篩選，呈現出每個 PGV 數值背後的門檻。反演出的衰減式能回推高雄氣爆約 <span class="hl-ochre font-mono-num font-semibold">ML 2.38</span> 令人印象深刻，但更值得記住的是梁老師對平原區限制與爆破效率差異的坦白。結合目前修習的重力、震測與構造課程，未來做專題時我會更早追問<span class="hl-sage font-semibold">訊號可信度與模型邊界</span>。
+        </p>
+        <div class="mt-8 text-right font-hand-en text-2xl text-[#5D5650]">
+          — 劉得群, 地球環境暨生物資源學系
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 參考出處 ==================== -->
+    <section id="refs" class="pt-10 scroll-mt-16 reveal">
+      <div class="sketch-card-soft p-6 sm:p-8 text-xs sm:text-sm text-[#5D5650] space-y-3">
+        <h3 class="font-serif-title font-bold text-lg text-[#2C2A29]">參考出處與文獻</h3>
+        <p><strong class="text-[#2C2A29]">簡報：</strong>梁文宗（2026-11-18）。《爆炸地震學：近地表爆炸事件之地面最大速度（PGV）衰減關係研究》。臺北市立大學地球物理通論。</p>
+        <p><strong class="text-[#2C2A29]">影音：</strong>中研院地科所梁文宗演講（2026-11-18），ee-class 易課平台（<a href="https://youtu.be/EPydk3P_k78" target="_blank" rel="noopener" class="text-[#4A6C94] underline hover:text-[#2C2A29]">https://youtu.be/EPydk3P_k78</a>）。</p>
+        <p><strong class="text-[#2C2A29]">引用文獻：</strong>Bath (1979)；Joyner &amp; Boore (1981)；Campbell (1981)；Hudson et al. (1989)；Taylor (1996)；Liu &amp; Tsai (2005)；Kim et al. (2007)；Zhao et al. (2010)；Wang et al. (2011)；Huang et al. (2013)；Furumura et al. (2014)；Witek et al. (2014)；Nayak &amp; Dreger (2015)；Kim (2017)。</p>
+        <p class="text-[#8C8278] text-xs">圖資備註：核試次數依 NTI / CNS（2017 更新）重製；數值彙整自簡報，圖表為互動重繪版本。</p>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="border-t border-dashed border-[#2C2A29]/20 py-8 text-center text-xs text-[#8C8278]">
+    <p class="font-mono-num">地球物理通論｜專題演講紀錄 · 爆炸地震學 · 2026-11-18</p>
+    <p class="mt-1">整理人：劉得群（臺北市立大學 地球環境暨生物資源學系）</p>
+  </footer>
+
+  <script>
+    // ---------- 1. 北韓核試 mb 長條圖 ----------
+    const nkCtx = document.getElementById('nkChart').getContext('2d');
+    new Chart(nkCtx, {
+      type: 'bar',
+      data: {
+        labels: ['2006/10/09', '2009/05/25', '2013/02/12', '2016/01/06', '2016/09/09', '2017/09/03'],
+        datasets: [{
+          label: '體波規模 mb',
+          data: [4.3, 4.7, 5.1, 5.1, 5.3, 6.3],
+          backgroundColor: [
+            'rgba(184,203,224,0.85)', 'rgba(184,203,224,0.85)', 'rgba(197,213,198,0.85)',
+            'rgba(197,213,198,0.85)', 'rgba(212,200,216,0.9)', 'rgba(166,106,67,0.85)'
+          ],
+          borderColor: ['#4A6C94','#4A6C94','#537256','#537256','#705A78','#A66A43'],
+          borderWidth: 1.5,
+          borderRadius: 6
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: { y: { min: 3.5, max: 6.8, title: { display: true, text: 'mb' } } }
+      }
+    });
+
+    // ---------- 2. 2017 震源分解甜甜圈圖 ----------
+    const isoCtx = document.getElementById('isoChart').getContext('2d');
+    new Chart(isoCtx, {
+      type: 'doughnut',
+      data: {
+        labels: ['ISO 等向 (42%)', 'DC 雙力偶 (34%)', 'CLVD 補償線性向量偶極 (24%)'],
+        datasets: [{
+          data: [42, 34, 24],
+          backgroundColor: ['#A66A43', '#4A6C94', '#C5D5C6'],
+          borderColor: '#FFFCF7',
+          borderWidth: 2
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { position: 'right', labels: { font: { family: 'LXGW WenKai TC', size: 11 } } } }
+      }
+    });
+
+    // ---------- 3. TAIGER 裝藥量 vs ML 圖表 ----------
+    const taigerCtx = document.getElementById('taigerChart').getContext('2d');
+    new Chart(taigerCtx, {
+      type: 'bar',
+      data: {
+        labels: ['S1', 'S2', 'S3', 'S3P', 'S4', 'N1', 'N2', 'N3', 'N3P', 'N4'],
+        datasets: [
+          {
+            label: '裝藥量 (kg)',
+            data: [1000, 750, 500, 1500, 750, 750, 750, 750, 3000, 1000],
+            backgroundColor: 'rgba(197, 213, 198, 0.85)',
+            borderColor: '#537256',
+            borderWidth: 1.2,
+            borderRadius: 5,
+            yAxisID: 'y'
+          },
+          {
+            label: '規模 ML',
+            type: 'line',
+            data: [3.02, 2.62, 1.89, 1.78, 2.30, 2.56, 1.55, 2.10, 2.67, 2.43],
+            borderColor: '#A66A43',
+            backgroundColor: '#A66A43',
+            borderWidth: 2.5,
+            pointRadius: 5,
+            yAxisID: 'y1'
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: {
+          y: { position: 'left', title: { display: true, text: '裝藥量 (kg)' }, max: 3500 },
+          y1: { position: 'right', title: { display: true, text: 'ML' }, min: 1.0, max: 3.5, grid: { drawOnChartArea: false } }
+        }
+      }
+    });
+
+    // ---------- 4. 互動式 PGV 參數試算 ----------
+    const A = -1.41, C = 1.16, D = -6.63;
+    const dists = [1, 2, 3, 5, 10, 20, 30, 50, 75, 100, 150];
+    let pgvChart;
+
+    function calcLogPGV(x, ml) {
+      return A * Math.log10(x) + C * ml + D;
+    }
+
+    function initPGVChart() {
+      const ctx = document.getElementById('pgvChart').getContext('2d');
+      pgvChart = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: dists,
+          datasets: [
+            {
+              label: '當前設定 ML 曲線',
+              data: [],
+              borderColor: '#4A6C94',
+              backgroundColor: 'rgba(74, 108, 148, 0.12)',
+              borderWidth: 2.8,
+              tension: 0.25,
+              pointRadius: 2
+            },
+            {
+              label: '當前試算點',
+              data: [],
+              type: 'scatter',
+              backgroundColor: '#A66A43',
+              borderColor: '#FFFCF7',
+              borderWidth: 2,
+              pointRadius: 8
+            },
+            {
+              label: '2014 高雄氣爆 (5 km, ML 2.38)',
+              data: [{ x: 5, y: calcLogPGV(5, 2.38) }],
+              type: 'scatter',
+              backgroundColor: '#E5B84B',
+              borderColor: '#2C2A29',
+              borderWidth: 1.5,
+              pointRadius: 6
+            },
+            {
+              label: 'N3P (100 km, ML 2.67)',
+              data: [{ x: 100, y: calcLogPGV(100, 2.67) }],
+              type: 'scatter',
+              backgroundColor: '#537256',
+              borderColor: '#2C2A29',
+              borderWidth: 1.5,
+              pointRadius: 6
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            x: { type: 'logarithmic', min: 1, max: 160, title: { display: true, text: '距離 X (km，對數刻度)' } },
+            y: { min: -8.5, max: -2.0, title: { display: true, text: 'log₁₀(PGVh [m/s])' } }
+          }
+        }
+      });
+      updatePGV();
+    }
+
+    function updatePGV() {
+      const x = parseFloat(document.getElementById('slider-x').value);
+      const ml = parseFloat(document.getElementById('slider-ml').value);
+      document.getElementById('val-x').textContent = `${x} km`;
+      document.getElementById('val-ml').textContent = ml.toFixed(2);
+
+      const logVal = calcLogPGV(x, ml);
+      const pgv = Math.pow(10, logVal);
+      const exp = Math.floor(logVal);
+      const mant = (pgv / Math.pow(10, exp)).toFixed(2);
+
+      document.getElementById('pgv-result').innerHTML = `${mant} × 10<sup>${exp}</sup> m/s`;
+      document.getElementById('log-result').innerHTML = `log₁₀(PGV<sub>h</sub>) ≈ ${logVal.toFixed(2)}`;
+
+      pgvChart.data.datasets[0].label = `ML ${ml.toFixed(2)} 衰減曲線`;
+      pgvChart.data.datasets[0].data = dists.map(d => ({ x: d, y: calcLogPGV(d, ml) }));
+      pgvChart.data.datasets[1].data = [{ x: x, y: logVal }];
+      pgvChart.update();
+    }
+
+    function setPreset(x, ml) {
+      document.getElementById('slider-x').value = x;
+      document.getElementById('slider-ml').value = ml;
+      updatePGV();
+    }
+
+    // ---------- 5. 自我檢測 (6 題) ----------
+    const QUIZ = [
+      {
+        q: "1. 鑑識地震學的核心任務較接近下列何者？",
+        opts: ["A. 藉震波訊號反推缺乏見證者的事件經過", "B. 拆解感測器硬體並檢修故障", "C. 精準預報未來一個月內的發震時刻", "D. 規劃抗爆結構的建築藍圖"],
+        ans: 0
+      },
+      {
+        q: "2. 區分核爆與天然地震時，較具判別力的組合是？",
+        opts: ["A. 核爆規模必然超越所有天然地震", "B. 深度極淺、Pg/Lg 頻譜比較高，且震源含明顯爆炸成分", "C. 天然地震紀錄完全不含 P 波", "D. 核爆只激發面波而不產生體波"],
+        ans: 1
+      },
+      {
+        q: "3. 2017 年 9 月 3 日北韓試爆反演中，等向成分約占總矩量的比例為何？",
+        opts: ["A. 約 5%", "B. 約 24%", "C. 約 42%", "D. 約 95%"],
+        ans: 2
+      },
+      {
+        q: "4. 建立 TAIGER 相關 PGV 衰減式時，主要仰賴哪類觀測？",
+        opts: ["A. 全球光學影像與 GNSS 位移", "B. 極地冰芯與深海岩心", "C. 計畫期間陸地爆破與岩盤測站波形", "D. 每日氣象局地面天氣報"],
+        ans: 2
+      },
+      {
+        q: "5. 依簡報推算，2014 年高雄氣爆對應的區域規模最接近？",
+        opts: ["A. ML 1.20", "B. ML 2.38", "C. ML 4.50", "D. ML 6.30"],
+        ans: 1
+      },
+      {
+        q: "6. 2017 年試爆 20 秒雷利波在 900–1,100 km 振幅較強，主因較可能是？",
+        opts: ["A. 儀器異常導致數值暴增", "B. 日本海下方構造不均質引發聚焦與散焦", "C. 該區測站全數位於火山口正上方", "D. 雷利波在該段自動轉為 P 波"],
+        ans: 1
+      }
+    ];
+
+    let score = 0;
+    const answered = new Set();
+
+    function renderQuiz() {
+      const container = document.getElementById('quiz-container');
+      container.innerHTML = QUIZ.map((item, qi) => `
+        <div class="sketch-card-soft p-5">
+          <div class="font-serif-title font-bold text-sm sm:text-base text-[#2C2A29] mb-3">${item.q}</div>
+          <div class="space-y-2">
+            ${item.opts.map((opt, oi) => `
+              <button id="q${qi}-o${oi}" onclick="answerQuiz(${qi}, ${oi})" class="quiz-opt w-full text-left text-xs sm:text-sm px-3.5 py-2.5 rounded-lg border border-[#2C2A29]/15 bg-[#FFFCF7]">
+                ${opt}
+              </button>
+            `).join('')}
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function answerQuiz(qi, oi) {
+      if (answered.has(qi)) return;
+      answered.add(qi);
+      const ans = QUIZ[qi].ans;
+      if (oi === ans) {
+        score++;
+        document.getElementById(`q${qi}-o${oi}`).classList.add('correct');
+      } else {
+        document.getElementById(`q${qi}-o${oi}`).classList.add('wrong');
+        document.getElementById(`q${qi}-o${ans}`).classList.add('correct');
+      }
+      QUIZ[qi].opts.forEach((_, idx) => {
+        document.getElementById(`q${qi}-o${idx}`).classList.add('disabled');
+      });
+      document.getElementById('quiz-score').textContent = `得分：${score} / ${QUIZ.length}`;
+    }
+
+    function resetQuiz() {
+      score = 0;
+      answered.clear();
+      document.getElementById('quiz-score').textContent = `得分：0 / ${QUIZ.length}`;
+      renderQuiz();
+    }
+
+    // 捲動進場動畫
+    function initReveal() {
+      const io = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+          if (entry.isIntersecting) entry.target.classList.add('visible');
+        });
+      }, { threshold: 0.08 });
+      document.querySelectorAll('.reveal').forEach(el => io.observe(el));
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      initPGVChart();
+      renderQuiz();
+      initReveal();
+    });
+  </script>
+</body>
+</html>
